@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4a0f2e" />
+  <title>Happy Birthday, Annie</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #4a0f2e;
+      --pink:          #ff8fc7;
+      --pink-bright:   #ff5fa8;
+      --gold:          #f4cf9e;
+      --gold-dim:      #c99a72;
+      --text:          #fff0f6;
+      --text-mid:      rgba(255,240,246,0.6);
+      --text-dim:      rgba(255,240,246,0.3);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+      color: var(--text);
+    }
+
+    #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    #transition-veil { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 100; }
+
+    #flakes-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+
+    .flake {
+      position: absolute;
+      top: -5%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, var(--pink) 60%, transparent 100%);
+      opacity: 0.75;
+      filter: drop-shadow(0 0 4px rgba(255,143,199,0.55));
+      animation-name: flake-fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes flake-fall {
+      0%   { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+      100% { transform: translate3d(var(--drift, 40px), 115vh, 0) rotate(220deg); }
+    }
+
+    #ui-card {
+      position: fixed; top: 0; left: 0; right: 0;
+      display: flex; flex-direction: column; align-items: center;
+      padding: clamp(28px, 8vw, 56px) 20px 0;
+      pointer-events: none; z-index: 10;
+    }
+
+    #photo-frame {
+      width: clamp(64px, 18vw, 92px);
+      height: clamp(64px, 18vw, 92px);
+      border-radius: 50%;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 2px solid rgba(255,143,199,0.55);
+      box-shadow: 0 0 0 6px rgba(255,143,199,0.08), 0 8px 28px rgba(0,0,0,0.35);
+      position: relative;
+      background: linear-gradient(135deg, rgba(255,143,199,0.25), rgba(74,15,46,0.6));
+      backdrop-filter: blur(6px);
+    }
+
+    #photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    #photo-frame .photo-fallback {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(22px, 6vw, 30px);
+      color: var(--text);
+      opacity: 0.85;
+    }
+
+    .for-her {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 9px; font-weight: 500; letter-spacing: 0.3em;
+      text-transform: uppercase; color: var(--pink); opacity: 0.7;
+      margin-bottom: 16px;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(30px, 8.5vw, 58px);
+      font-weight: 400; line-height: 1.12; color: var(--text); text-align: center;
+    }
+
+    .headline em { font-style: italic; color: var(--pink); }
+
+    .love-note {
+      font-family: 'DM Sans', serif; font-weight: 300;
+      font-size: clamp(13px, 3.2vw, 16px);
+      color: var(--text-mid); text-align: center;
+      margin-top: 16px; line-height: 1.65; max-width: 300px;
+    }
+
+    #howto-overlay {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; z-index: 60;
+      background: rgba(20, 4, 13, 0.55);
+      backdrop-filter: blur(3px);
+      transition: opacity 0.5s ease;
+    }
+
+    #howto-card {
+      width: 100%; max-width: 340px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      text-align: center;
+    }
+
+    #howto-card .howto-eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 9px; font-weight: 600; letter-spacing: 0.28em;
+      text-transform: uppercase; color: var(--pink); opacity: 0.75;
+      margin-bottom: 10px; display: block;
+    }
+
+    #howto-card h2 {
+      font-family: 'Playfair Display', serif; font-weight: 400;
+      font-size: clamp(20px, 6vw, 24px); color: var(--text); margin-bottom: 20px;
+    }
+
+    .howto-steps { display: flex; flex-direction: column; gap: 14px; text-align: left; margin-bottom: 22px; }
+
+    .howto-step { display: flex; align-items: flex-start; gap: 12px; }
+
+    .howto-num {
+      flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(255,143,199,0.15);
+      border: 1px solid rgba(255,143,199,0.4);
+      color: var(--pink);
+      font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+
+    .howto-step p { font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 13.5px; line-height: 1.5; color: var(--text-mid); }
+    .howto-step p strong { color: var(--text); font-weight: 500; }
+
+    #howto-start {
+      width: 100%; padding: 13px 20px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, var(--pink-bright), var(--pink));
+      color: #2a0619;
+      font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13.5px; letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255,95,168,0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #howto-start:active { transform: scale(0.97); }
+
+    @media (hover:hover) {
+      #howto-start:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(255,95,168,0.45); }
+    }
+
+    #score-wrapper {
+      position: fixed; bottom: clamp(32px, 9vw, 54px); left: clamp(20px, 6vw, 36px);
+      z-index: 10; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    #hearts-display { display: flex; gap: 6px; align-items: center; }
+
+    .heart-slot {
+      font-size: clamp(16px, 4.4vw, 21px);
+      color: var(--pink); opacity: 0.15; filter: grayscale(0.6);
+      transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+      line-height: 1; user-select: none;
+    }
+
+    .heart-slot.filled {
+      opacity: 1; filter: grayscale(0); transform: scale(1.2);
+      text-shadow: 0 0 14px rgba(255,95,168,0.7);
+    }
+
+    #score-sublabel {
+      font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 400;
+      letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-dim);
+    }
+
+    #hint-text {
+      position: fixed; bottom: clamp(32px, 9vw, 54px); left: 50%; transform: translateX(-50%);
+      font-family: 'DM Sans', sans-serif; font-weight: 400;
+      font-size: clamp(11px, 2.8vw, 13px); letter-spacing: 0.02em;
+      color: var(--text-dim); white-space: nowrap; pointer-events: none; z-index: 10;
+      animation: softpulse 3s ease-in-out infinite;
+    }
+
+    @keyframes softpulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.65; } }
+
+    #reveal-section { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 50; }
+
+    .reveal-inner {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 28px; text-align: center; gap: 20px;
+    }
+
+    #reveal-photo-frame {
+      width: clamp(76px, 22vw, 108px); height: clamp(76px, 22vw, 108px);
+      border-radius: 50%; overflow: hidden;
+      border: 2px solid rgba(255,143,199,0.55);
+      box-shadow: 0 0 0 8px rgba(255,143,199,0.1), 0 10px 30px rgba(0,0,0,0.4);
+      position: relative;
+      background: linear-gradient(135deg, rgba(255,143,199,0.25), rgba(74,15,46,0.6));
+    }
+
+    #reveal-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    #reveal-photo-frame .photo-fallback {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', serif; font-style: italic;
+      font-size: clamp(26px, 7vw, 34px); color: var(--text); opacity: 0.85;
+    }
+
+    .reveal-eyebrow {
+      font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500;
+      letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); opacity: 0.7;
+    }
+
+    .date-pill-cute {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(13px, 3.4vw, 15px);
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(255,143,199,0.18), rgba(244,207,158,0.1));
+      border: 1px solid rgba(255,143,199,0.45);
+      box-shadow: 0 0 22px rgba(255,95,168,0.25);
+      animation: pill-glow 2.6s ease-in-out infinite;
+    }
+
+    .date-pill-cute i {
+      width: 5px; height: 5px;
+      border-radius: 1px;
+      background: var(--pink);
+      transform: rotate(45deg);
+      display: inline-block;
+      box-shadow: 0 0 6px rgba(255,143,199,0.8);
+    }
+
+    @keyframes pill-glow {
+      0%, 100% { box-shadow: 0 0 16px rgba(255,95,168,0.2); }
+      50%      { box-shadow: 0 0 28px rgba(255,95,168,0.45); }
+    }
+
+    .reveal-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(34px, 9.5vw, 64px);
+      font-weight: 400; line-height: 1.1; color: var(--text);
+    }
+
+    .reveal-headline em { font-style: italic; color: var(--pink); }
+
+    .reveal-rule {
+      width: 48px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+      opacity: 0.6;
+    }
+
+    .reveal-letter {
+      font-family: 'DM Sans', serif; font-weight: 300;
+      font-size: clamp(14px, 3.5vw, 17px);
+      color: var(--text-mid); line-height: 1.85; max-width: 340px;
+    }
+
+    .reveal-sig {
+      font-family: 'Playfair Display', serif; font-style: italic;
+      font-size: clamp(13px, 3vw, 15px); color: var(--pink); opacity: 0.85;
+    }
+
+    #reveal-details {
+      display: flex;
+      gap: 22px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .reveal-detail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .reveal-detail-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .reveal-detail-value {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flake { animation-duration: 30s !important; }
+      #hint-text { animation: none; opacity: 0.5; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+  <div id="transition-veil"></div>
+  <div id="flakes-layer" aria-hidden="true"></div>
+
+  <div id="ui-card" aria-hidden="true">
+    <div id="photo-frame">
+      <img src="annie.jpg" alt="Annie" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      <div class="photo-fallback" style="display:none;">A</div>
+    </div>
+    <span class="for-her">for my dear friend</span>
+    <h1 class="headline">Happy Birthday,<br><em>Annie</em></h1>
+    <p class="love-note">I hid a little surprise among the stars<br>just for you</p>
+  </div>
+
+  <div id="howto-overlay">
+    <div id="howto-card">
+      <span class="howto-eyebrow">how to play</span>
+      <h2>A tiny game before<br>your surprise</h2>
+      <div class="howto-steps">
+        <div class="howto-step">
+          <span class="howto-num">1</span>
+          <p><strong>Look around</strong> — little glowing wishes are floating near you.</p>
+        </div>
+        <div class="howto-step">
+          <span class="howto-num">2</span>
+          <p><strong>Tap or click</strong> on 5 wishes, one at a time, to make them come true.</p>
+        </div>
+        <div class="howto-step">
+          <span class="howto-num">3</span>
+          <p><strong>Fill all 5 hearts</strong> and your birthday surprise unlocks.</p>
+        </div>
+      </div>
+      <button id="howto-start" type="button">Let's play, Annie</button>
+    </div>
+  </div>
+
+  <div id="score-wrapper" aria-hidden="true">
+    <div id="hearts-display">
+      <span class="heart-slot" data-index="0">&#9829;</span>
+      <span class="heart-slot" data-index="1">&#9829;</span>
+      <span class="heart-slot" data-index="2">&#9829;</span>
+      <span class="heart-slot" data-index="3">&#9829;</span>
+      <span class="heart-slot" data-index="4">&#9829;</span>
+    </div>
+    <span id="score-sublabel">make your wishes</span>
+  </div>
+
+  <p id="hint-text" aria-hidden="true">tap the glowing wishes, Annie</p>
+
+  <div id="reveal-section" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var layer = document.getElementById('flakes-layer');
+      var count = window.innerWidth < 640 ? 16 : 26;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < count; i++) {
+        var f = document.createElement('div');
+        f.className = 'flake';
+        var size = 4 + Math.random() * 8;
+        var left = Math.random() * 100;
+        var duration = 9 + Math.random() * 10;
+        var delay = Math.random() * -18;
+        var drift = (Math.random() * 80 - 40).toFixed(0) + 'px';
+        f.style.width = size + 'px';
+        f.style.height = size + 'px';
+        f.style.left = left + 'vw';
+        f.style.opacity = (0.35 + Math.random() * 0.4).toFixed(2);
+        f.style.animationDuration = duration + 's';
+        f.style.animationDelay = delay + 's';
+        f.style.setProperty('--drift', drift);
+        frag.appendChild(f);
+      }
+      layer.appendChild(frag);
+    })();
+  </script>
+
+  <script>
+    document.getElementById('howto-start').addEventListener('click', function () {
+      var overlay = document.getElementById('howto-overlay');
+      overlay.style.opacity = '0';
+      overlay.style.pointerEvents = 'none';
+      setTimeout(function () { overlay.style.display = 'none'; }, 500);
+    }, { once: true });
+  </script>
+
+  <script type="module" src="./birthday-game-engine.js"></script>
+
+  <script type="module">
+    window.__fillHeart = function(count) {
+      document.querySelectorAll('.heart-slot').forEach((el, i) => {
+        if (i < count && !el.classList.contains('filled')) {
+          el.classList.add('filled');
+          gsap.fromTo(el,
+            { scale: 2.2, opacity: 0 },
+            { scale: 1.2, opacity: 1, duration: 0.5, ease: 'back.out(2.5)' }
+          );
+        }
+      });
+    };
+  </script>
+
+  <script type="module">
+    document.addEventListener('birthday:reveal', (e) => {
+      const revealSection = document.getElementById('reveal-section');
+      const veil          = document.getElementById('transition-veil');
+
+      revealSection.innerHTML = `
+        <div class="reveal-inner">
+          <div id="reveal-photo-frame">
+            <img src="annie.jpg" alt="Annie" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div class="photo-fallback" style="display:none;">A</div>
+          </div>
+          <span class="reveal-eyebrow">happy birthday</span>
+          <span class="date-pill-cute"><i></i>September 12<i></i></span>
+          <h2 class="reveal-headline">You light up every<br>room you walk <em>into</em></h2>
+          <div class="reveal-rule"></div>
+          <div id="reveal-details">
+            <div class="reveal-detail">
+              <span class="reveal-detail-label">Name</span>
+              <span class="reveal-detail-value">Annie</span>
+            </div>
+            <div class="reveal-detail">
+              <span class="reveal-detail-label">Occasion</span>
+              <span class="reveal-detail-value">Birthday</span>
+            </div>
+          </div>
+          <p class="reveal-letter" id="typewriter-letter"></p>
+          <span class="reveal-sig">— your friend, always &#9829;</span>
+        </div>
+      `;
+
+      revealSection.style.pointerEvents = 'all';
+
+      gsap.to(veil,          { opacity: 0, duration: 1.2, delay: 0.2, ease: 'power2.out' });
+      gsap.to(revealSection, { opacity: 1, duration: 1.5, delay: 0.7, ease: 'power2.out',
+        onComplete() {
+          const msg =
+            `Annie, I'm so glad I get to call you my friend. ` +
+            `Thank you for every laugh, every talk, and every good memory this year. ` +
+            `I hope your birthday is as wonderful and bright as you are. ` +
+            `Happy birthday, Annie!`;
+
+          const el = document.getElementById('typewriter-letter');
+          let i = 0;
+          const iv = setInterval(() => {
+            el.textContent += msg[i++];
+            if (i >= msg.length) clearInterval(iv);
+          }, 38);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
